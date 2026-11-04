@@ -32,10 +32,10 @@
   }
   function names(p) { return esc(p[0]) + " e " + esc(p[1]); }
   // Nome exibido no jogo: quem faltou aparece como o coringa que jogou no lugar.
-  function nomeJ(j, p) { return j && j.coringa && j.coringa.ausente === p ? esc(j.coringa.coringa) + ' <span class="cor">(coringa)</span>' : esc(p); }
+  function nomeJ(j, p) { return j && j.coringa && j.coringa.ausente === p ? esc(j.coringa.coringa || "Coringa") + ' <span class="cor">(no lugar de ' + esc(p.split(" ")[0]) + ')</span>' : esc(p); }
   function namesJ(j, l) { return nomeJ(j, l[0]) + " e " + nomeJ(j, l[1]); }
   function coringaNote(j) {
-    return j.coringa ? '<p class="small cornote">🃏 <b>' + esc(j.coringa.coringa) + "</b> jogou de coringa no lugar de <b>" + esc(j.coringa.ausente) + "</b>, que fica com W.O. O coringa não pontua.</p>" : "";
+    return j.coringa ? '<p class="small cornote">🃏 ' + (j.coringa.coringa ? "<b>" + esc(j.coringa.coringa) + "</b> jogou" : "Um coringa jogou") + " no lugar de <b>" + esc(j.coringa.ausente) + "</b>, que fica com o resultado e os games, sem os 2 pontos de participação. O coringa não pontua.</p>" : "";
   }
   var toastT;
   function toast(msg) { var t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, Math.min(9000, 3000 + msg.length * 35)); }
@@ -294,9 +294,9 @@
         rows.forEach(function (r, i) { if ((i && pos[i] === pos[i - 1]) || (i + 1 < rows.length && pos[i] === pos[i + 1])) tie[i] = 1; });
         return rows.map(function (r, i) {
         var s = r.gamesPro - r.gamesContra, n = pos[i];
-        return '<tr class="' + (r.nome === meName ? "me" : "") + '"><td class="l"><span class="pos ' + (n <= 3 ? "g" + n : "") + '">' + n + '</span></td><td class="l">' + esc(r.nome) + (r.wo ? ' <span class="wo">' + r.wo + " W.O.</span>" : "") + (tie[i] ? ' <span class="tie">empate</span>' : "") + '</td><td class="pts">' + r.pontos + "</td><td>" + r.jogos + "</td><td>" + r.vitorias + "</td><td>" + r.derrotas + "</td><td>" + r.gamesPro + "</td><td>" + (s > 0 ? "+" : "") + s + "</td></tr>";
+        return '<tr class="' + (r.nome === meName ? "me" : "") + '"><td class="l"><span class="pos ' + (n <= 3 ? "g" + n : "") + '">' + n + '</span></td><td class="l">' + esc(r.nome) + (r.wo ? ' <span class="wo">' + r.wo + " W.O.</span>" : "") + (r.cor ? ' <span class="wo">' + r.cor + (r.cor > 1 ? " jogos" : " jogo") + " com coringa</span>" : "") + (tie[i] ? ' <span class="tie">empate</span>' : "") + '</td><td class="pts">' + r.pontos + "</td><td>" + r.jogos + "</td><td>" + r.vitorias + "</td><td>" + r.derrotas + "</td><td>" + r.gamesPro + "</td><td>" + (s > 0 ? "+" : "") + s + "</td></tr>";
       }).join(""); })() + "</tbody></table></div>"
-      + '<p class="small muted">Vitória 10 · derrota 5 · participação 2 · +1 por game ganho. W.O. vale 0 ponto. “Empate” marca quem está igual em todos os critérios: a organização sorteia a posição. Desempate: vitórias, games ganhos, saldo de games e jogos disputados. Só entram jogos confirmados.</p>';
+      + '<p class="small muted">Vitória 10 · derrota 5 · participação 2 · +1 por game ganho. Jogo em que mandou coringa: fica com o resultado e os games, sem a participação. “Empate” marca quem está igual em todos os critérios: a organização sorteia a posição. Desempate: vitórias, games ganhos, saldo de games e jogos disputados. Só entram jogos confirmados.</p>';
   }
 
   /* ---- lançar ---- */
@@ -324,7 +324,7 @@
     return '<form class="stack corf" style="gap:10px" data-k="' + esc(j.key) + '"><b class="small">Coringa neste jogo</b>'
       + '<div class="field"><label for="caus">Quem faltou</label><select id="caus" required><option value="">Escolha…</option>' + aus.map(function (p) { return "<option" + (f.ausente === p ? " selected" : "") + ">" + esc(p) + "</option>"; }).join("") + "</select></div>"
       + '<div class="field"><label for="ccor">Quem jogou de coringa</label><select id="ccor" required><option value="">Escolha…</option>' + cand.map(function (p) { return "<option" + (f.coringa === p ? " selected" : "") + ">" + esc(p) + (folga.indexOf(p) >= 0 ? " (de folga)" : "") + "</option>"; }).join("") + "</select></div>"
-      + '<p class="small muted">Pelo regulamento, quem faltou fica com W.O. (0 ponto) e o coringa não pontua. Os outros três pontuam normalmente.</p>'
+      + '<p class="small muted">Quem faltou fica com o resultado e os games, sem os 2 pontos de participação. O coringa não pontua. Os outros três pontuam normalmente.</p>'
       + '<div class="row"><button class="btn" type="submit"' + (S.busy ? " disabled" : "") + '>Salvar coringa</button><button class="link" type="button" data-act="cor-close">Cancelar</button></div></form>';
   }
   function myGameCard(j) {
@@ -451,12 +451,12 @@
       + sec("Rodadas", "<ul><li>Cada rodada dura <b>" + (nsem === 1 ? "1 semana" : nsem + " semanas") + "</b>.</li><li>O sorteio sai na <b>segunda-feira às 14h</b> e o prazo para jogar vai até o <b>domingo às 20h</b> " + (nsem === 1 ? "da mesma semana" : "da última semana da rodada") + ".</li></ul>")
       + sec("Grupos e jogos", "<ul><li><b>Feminino e Masculino:</b> grupos de 4 pessoas, com 3 jogos trocando as duplas. Cada um joga uma vez com cada parceiro do grupo.</li><li><b>Mista:</b> grupos de 2 homens e 2 mulheres, com 2 jogos. A dupla é sempre 1 homem e 1 mulher.</li><li>Os jogos do grupo podem ser feitos em qualquer ordem, de preferência seguidos, no mesmo dia.</li></ul>")
       + sec("Sorteio e folgas", "<ul><li>Os grupos saem de um número aleatório público, e qualquer um pode conferir na aba Sorteio.</li><li>O sorteio evita colocar no mesmo grupo quem já jogou junto na mesma categoria.</li><li>Quando o número de inscritos não fecha em grupos completos, algumas pessoas folgam. Folga quem folgou menos vezes até ali.</li><li><b>Folga não é W.O.:</b> ninguém perde ponto, só não joga naquela rodada.</li></ul>")
-      + sec("Pontuação", '<table class="pts-table"><tbody><tr><td>Vitória</td><td>10</td></tr><tr><td>Derrota</td><td>5</td></tr><tr><td>Participação (por jogo)</td><td>2</td></tr><tr><td>Cada game ganho</td><td>+1</td></tr><tr><td>W.O. (quem faltou)</td><td>0</td></tr></tbody></table>'
+      + sec("Pontuação", '<table class="pts-table"><tbody><tr><td>Vitória</td><td>10</td></tr><tr><td>Derrota</td><td>5</td></tr><tr><td>Participação (por jogo)</td><td>2</td></tr><tr><td>Cada game ganho</td><td>+1</td></tr><tr><td>Jogo com coringa no seu lugar</td><td>resultado + games, sem os 2 de participação</td></tr><tr><td>W.O. (faltou e o jogo não aconteceu)</td><td>0</td></tr></tbody></table>'
         + '<p class="small muted">Exemplo: quem vence por 6×4 soma 10 + 2 + 6 = 18 pontos; quem perde soma 5 + 2 + 4 = 11.</p>')
       + sec("Desempate", "<ol><li>Mais vitórias</li><li>Mais games ganhos</li><li>Maior saldo de games</li><li>Mais jogos disputados</li><li>Sorteio</li></ol>")
       + sec("Como marcar o jogo", "<ul><li>Em <b>Meus jogos</b>, marque seus horários livres, separados para Feminino/Masculino e para Mista.</li><li>O grupo vê os horários em que os quatro podem.</li><li>Qualquer um do grupo marca o dia e a hora, e os quatro recebem um e-mail com o convite para a agenda.</li></ul>")
       + sec("Placar", "<ul><li><b>Quem ganhou lança</b> o placar no app.</li><li><b>Um dos que perderam confirma</b>. Se estiver errado, contesta, e a organização decide.</li><li>Só conta jogo confirmado." + (aceitar ? " Se ninguém confirmar até o prazo, vale o placar lançado." : " Jogo sem confirmação até o prazo fica pendente até a organização decidir.") + "</li><li>Jogo depois do prazo só com liberação da organização.</li></ul>")
-      + sec("Faltas e coringa", "<ul><li>Como o ranking é individual, e não de duplas, quem não comparece fica com <b>W.O.</b> (0 ponto).</li><li>Para que os outros três não percam o jogo, o grupo pode chamar um <b>coringa</b> inscrito no ranking. O coringa está ali só para dar jogo e não pontua. Os três que vieram jogar pontuam normalmente.</li><li>Se o jogo não acontecer, os pontos de quem compareceu são definidos pela organização.</li></ul>")
+      + sec("Faltas e coringa", "<ul><li>Se alguém não puder jogar, o grupo pode chamar um <b>coringa</b> inscrito no ranking, para que os outros três não percam o jogo. O coringa está ali só para dar jogo e não pontua.</li><li>Quem mandou coringa fica com o resultado do jogo (vitória ou derrota) e os games, mas <b>sem os 2 pontos de participação</b> (decisão do grupo, 03/11). Os três que jogaram pontuam normalmente.</li><li>Quem falta e o jogo não acontece fica com <b>W.O.</b> (0 ponto).</li><li>Se o jogo não acontecer, os pontos de quem compareceu são definidos pela organização.</li></ul>")
       + sec("Acesso", "<ul><li>No primeiro acesso, cada jogador cria um código de 4 números e cadastra o e-mail.</li><li>O código é pessoal: não passe para ninguém. Se esquecer, fale com a organização.</li></ul>");
   }
 
@@ -580,7 +580,7 @@
       var ausv = $("#caus").value, corv = $("#ccor").value.replace(/ \(de folga\)$/, "");
       if (!ausv || !corv) { toast("Escolha quem faltou e quem foi o coringa."); return; }
       var kk = S.cor.key;
-      act({ acao: "guardar", chave: "coringa", alvo: kk, valor: JSON.stringify({ ausente: ausv, coringa: corv }) }, "Coringa registrado: " + ausv.split(" ")[0] + " fica com W.O.").then(function () { S.cor = null; render(); });
+      act({ acao: "guardar", chave: "coringa", alvo: kk, valor: JSON.stringify({ ausente: ausv, coringa: corv }) }, "Coringa registrado.").then(function () { S.cor = null; render(); });
       return;
     }
     if (e.target.id === "emailf") {

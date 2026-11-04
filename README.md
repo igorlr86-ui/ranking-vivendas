@@ -14,7 +14,8 @@ Ranking individual de beach tennis do Vivendas da Mata: grupos da semana, lança
 - **Acesso:** no primeiro acesso cada jogador cria o próprio código de 4 números e cadastra o e-mail. Se alguém criar no nome de outra pessoa, a organização apaga o código na planilha e a pessoa cria de novo.
 - **Placar:** quem ganhou lança; um dos que perderam confirma (ou contesta). Só conta jogo confirmado. Se ninguém confirmar até domingo às 20h, vale o placar lançado (regra configurável na aba *Config* da planilha: `sem_validacao` = `aceitar` ou `pendente`).
 - **Grupos incluídos depois do sorteio:** quando entra alguém no meio de uma rodada, a organização pode montar um grupo extra com quem estava de folga (fica em `GRUPOS_EXTRAS`, no programa da planilha, e aparece com aviso na página). A conferência do sorteio continua valendo para os grupos sorteados, e o grupo extra entra no histórico dos próximos sorteios.
-- **Coringa:** num jogo em que alguém faltou, qualquer um dos que jogaram marca quem faltou e quem jogou de coringa. Quem faltou fica com W.O. (0 ponto) e o coringa não pontua.
+- **Coringa:** num jogo em que alguém faltou, qualquer um dos que jogaram marca quem faltou e quem jogou de coringa. Quem faltou fica com o resultado e os games, sem os 2 pontos de participação (decisão do grupo, 03/11/2026); o coringa não pontua. Sem jogo, quem faltou fica com W.O. (0 ponto).
+- **Saídas e substituições:** quem sai do ranking entra em `REMOVIDOS` (some da lista e da classificação; os jogos antigos ficam); um substituto numa rodada já sorteada entra em `SUBSTITUICOES` e começa zerado.
 - **Pontos:** vitória 10, derrota 5, participação 2, +1 por game ganho. Desempate: vitórias, games ganhos, saldo de games, jogos disputados.
 
 ## Arquivos

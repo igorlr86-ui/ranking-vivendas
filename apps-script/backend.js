@@ -102,7 +102,7 @@ function jogadores_() {
   return rows_(jogadoresSheet_()).map(function (r) {
     return { nome: norm_(r["Jogador"]), codigo: norm_(r["Código"]), sexo: norm_(r["Sexo"]).toUpperCase(),
       email: norm_(r["E-mail"]).toLowerCase(), categorias: norm_(r["Categorias"]).split(",").map(norm_).filter(String) };
-  }).filter(function (p) { return p.nome; });
+  }).filter(function (p) { return p.nome && REMOVIDOS.indexOf(p.nome) < 0; });
 }
 /** Garante que a aba Jogadores tenha a coluna pedida; devolve o índice (0-based). */
 function colunaJogadores_(nome) {
@@ -187,6 +187,20 @@ function notasExtras_(id) {
    (é com ela que a conferência do sorteio refaz a conta); os grupos e os jogos usam o nome certo. */
 var NOMES_CORRIGIDOS = { "Geruza": "Jerusa", "Maisa": "Maiza" };
 function nomeCerto_(n) { return NOMES_CORRIGIDOS[n] || n; }
+/* Quem saiu do ranking: some da classificação e da lista de nomes. Os jogos antigos continuam com o nome dele. */
+var REMOVIDOS = ["Guide"];
+/* Substituições numa rodada já sorteada: o substituto assume o lugar no grupo (e entra zerado no ranking). */
+var SUBSTITUICOES = { "2026-11-02": { "Guide": "Mito" } };
+function substitui_(id, draw) {
+  var sub = SUBSTITUICOES[id]; if (!sub) return draw;
+  var f = function (n) { return sub[n] || n; }, out = {};
+  Object.keys(draw).forEach(function (c) {
+    var d = draw[c];
+    out[c] = { groups: (d.groups || []).map(function (g) { return (g.players || g).map(f); }), byes: (d.byes || []).map(f) };
+    if (d.repeats !== undefined) out[c].repeats = d.repeats;
+  });
+  return out;
+}
 function corrigeNomes_(draw) {
   var out = {};
   Object.keys(draw).forEach(function (c) {
@@ -200,8 +214,37 @@ function semanas_() {
   return rows_(semanasSheet_()).map(function (r) {
     var sorteado = JSON.parse(r.sorteio || "{}");
     return { id: r.id, inicio: r.inicio, prazo: r.prazo, method: r.metodo, rodada: Number(r.rodada), randomness: r.randomness,
-      assinatura: r.assinatura, lists: JSON.parse(r.listas || "{}"), draw: corrigeNomes_(comExtras_(r.id, sorteado)), sorteado: sorteado, extras: notasExtras_(r.id) };
+      assinatura: r.assinatura, lists: JSON.parse(r.listas || "{}"), draw: substitui_(r.id, corrigeNomes_(comExtras_(r.id, sorteado))), sorteado: sorteado, extras: notasExtras_(r.id) };
   }).sort(function (a, b) { return a.id < b.id ? -1 : 1; });
+}
+
+/* ================= ajuste de 03/11/2026 (rodar uma vez no Apps Script) ================= */
+// Guide sai (linha apagada; os jogos antigos ficam). Mito entra no Masculino e na Mista, sem código (cria no 1º acesso).
+// Gabi Pires: coringa nos 2 jogos da Mista (Grupo F) da rodada de 19/10.
+function ajustes03nov() {
+  var cfg = config_();
+  if (cfg.ajuste_03nov) return "Este ajuste já foi feito em " + cfg.ajuste_03nov + ". Nada foi alterado.";
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  var msg = [];
+  try {
+    var sh = jogadoresSheet_(), v = sh.getDataRange().getValues(), head = v[0].map(String), iN = head.indexOf("Jogador");
+    for (var r = v.length - 1; r >= 1; r--) if (norm_(v[r][iN]) === "Guide") { sh.deleteRow(r + 1); msg.push("Guide removido."); }
+    if (!jogadores_().some(function (p) { return p.nome === "Mito"; })) {
+      head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+      sh.appendRow(head.map(function (h) { return h === "Jogador" ? "Mito" : h === "Categorias" ? "Masculino, Mista" : h === "Sexo" ? "M" : ""; }));
+      msg.push("Mito incluído (Masculino e Mista).");
+    }
+    var st = estadoCompleto_(), n = 0;
+    st.jogos.filter(function (j) { return j.semana === "2026-10-19" && j.categoria === "Mista" && j.grupo === "F"; }).forEach(function (j) {
+      if (j.lado1.concat(j.lado2).indexOf("Gabi Pires") < 0) return;
+      guardarLinha_(j.semana, j.key, "Jogo", "coringa", JSON.stringify({ ausente: "Gabi Pires", coringa: "", por: "Organização" }));
+      n++;
+    });
+    msg.push("Gabi Pires: coringa marcado em " + n + " jogo(s) da Mista.");
+    append_(configSheet_(), ["ajuste_03nov", new Date().toISOString()]);
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
+  return msg.join(" ");
 }
 
 /* ================= ajuste de 27/10/2026 (rodar uma vez no Apps Script) ================= */
@@ -365,18 +408,19 @@ function ranking_(jogos) {
     var t = R[j.categoria], a = j.placar[0], b = j.placar[1], aus = j.coringa && j.coringa.ausente;
     [[j.lado1, a, b], [j.lado2, b, a]].forEach(function (x) {
       x[0].forEach(function (p) {
-        var r = t[p] = t[p] || { nome: p, pontos: 0, jogos: 0, vitorias: 0, derrotas: 0, gamesPro: 0, gamesContra: 0, wo: 0 };
-        // Regra do coringa: quem faltou fica com W.O. (0 ponto) e o coringa não pontua.
-        if (p === aus) { r.wo++; return; }
+        var r = t[p] = t[p] || { nome: p, pontos: 0, jogos: 0, vitorias: 0, derrotas: 0, gamesPro: 0, gamesContra: 0, wo: 0, cor: 0 };
+        // Regra do coringa (decisão do grupo, 03/11/2026): quem mandou coringa fica com o resultado e os games,
+        // sem os 2 pontos de participação. O coringa não pontua (não está no jogo com o próprio nome).
         r.jogos++; r.gamesPro += x[1]; r.gamesContra += x[2];
         if (x[1] > x[2]) { r.vitorias++; r.pontos += 10; } else { r.derrotas++; r.pontos += 5; }
-        r.pontos += 2 + x[1];
+        r.pontos += x[1];
+        if (p === aus) r.cor++; else r.pontos += 2;
       });
     });
   });
   var out = {};
   CATS.forEach(function (c) {
-    out[c] = Object.keys(R[c]).map(function (k) { return R[c][k]; }).sort(function (x, y) {
+    out[c] = Object.keys(R[c]).map(function (k) { return R[c][k]; }).filter(function (r) { return REMOVIDOS.indexOf(r.nome) < 0; }).sort(function (x, y) {
       return (y.pontos - x.pontos) || (y.vitorias - x.vitorias) || (y.gamesPro - x.gamesPro) ||
         ((y.gamesPro - y.gamesContra) - (x.gamesPro - x.gamesContra)) || (y.jogos - x.jogos) || (x.nome < y.nome ? -1 : 1);
     });
