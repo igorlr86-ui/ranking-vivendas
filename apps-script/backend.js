@@ -194,6 +194,13 @@ var SUBSTITUICOES = { "2026-11-02": { "Guide": "Mito" } };
 /* W.O. definidos pela organização: jogo que não aconteceu até o prazo. Ninguém pontua (0 ponto) e o ranking
    marca "N W.O." para cada ausente. Só vale enquanto o jogo estiver sem placar: se a organização definir
    um placar depois, o placar prevalece. W.O. não conta como partida disputada. */
+/* Placares definidos pela organização direto no programa (valem sobre qualquer lançamento no app).
+   Masculino B da rodada de 02/11: jogado depois do prazo, informado por Igor em 15/11. */
+var PLACARES_FIXOS = {
+  "2026-11-02|Masculino|B|1": [3, 6],
+  "2026-11-02|Masculino|B|2": [6, 7],
+  "2026-11-02|Masculino|B|3": [5, 7]
+};
 var WO_JOGOS = {};
 [1, 2, 3].forEach(function (n) {
   WO_JOGOS["2026-10-19|Feminino|A|" + n] = { ausentes: ["Jackeline", "Maiza", "Juliana Souza", "Kelem Vilela"],
@@ -396,7 +403,7 @@ function estadoCompleto_() {
   var ev = {}; rows_(placaresSheet_()).forEach(function (e) { var k = [e.semana, e.categoria, e.grupo, e.jogo].join("|"); (ev[k] = ev[k] || []).push(e); });
   var jogos = [];
   var cor = coringas_();
-  weeks.forEach(function (w) { jogosDaSemana_(w).forEach(function (j) { var s = avaliar_(j, ev[j.key] || [], cfg, now); for (var x in s) j[x] = s[x]; j.coringa = cor[j.key] || null; var wo = WO_JOGOS[j.key]; j.wo = (wo && j.status === "sem_placar") ? wo : null; jogos.push(j); }); });
+  weeks.forEach(function (w) { jogosDaSemana_(w).forEach(function (j) { var s = avaliar_(j, ev[j.key] || [], cfg, now); for (var x in s) j[x] = s[x]; j.coringa = cor[j.key] || null; var pf = PLACARES_FIXOS[j.key]; if (pf) { j.status = "decidido"; j.placar = pf.slice(); j.conta = true; j.contestacao = null; j.decisao = { quando: "2026-11-15T23:40:00.000Z", obs: "Placar informado à organização (jogo depois do prazo)." }; } var wo = WO_JOGOS[j.key]; j.wo = (wo && j.status === "sem_placar") ? wo : null; jogos.push(j); }); });
   return { cfg: cfg, now: now, weeks: weeks, jogos: jogos };
 }
 /** Coringas marcados por jogo (aba Dados, chave "coringa"): { chaveDoJogo: {ausente, coringa, por} }. */

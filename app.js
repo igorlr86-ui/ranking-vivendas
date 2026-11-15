@@ -411,7 +411,7 @@
     };
     return '<div class="info">Modo organização: você pode confirmar placares pendentes, definir o placar de qualquer jogo (inclusive fora do prazo) ou apagar os lançamentos.</div>'
       + "<h2>Aguardando confirmação e em disputa</h2>" + (js.length ? '<div class="stack">' + js.map(card).join("") + "</div>" : '<p class="muted">Nada pendente.</p>')
-      + '<details><summary>Todos os jogos da rodada atual</summary><div class="stack" style="margin-top:10px">' + all.map(card).join("") + "</div></details>";
+      + '<details id="admall"' + (S.admOpen ? " open" : "") + '><summary>Todos os jogos da rodada atual</summary><div class="stack" style="margin-top:10px">' + all.map(card).join("") + "</div></details>";
   }
 
   /* ---- sorteio ---- */
@@ -554,6 +554,7 @@
       act({ acao: a, jogo: k, lado1: l1, lado2: l2 }, a === "lancar" ? "Placar enviado. Agora um dos adversários confirma." : a === "contestar" ? "Contestação enviada à organização." : "Placar definido.").then(function () { delete S.forms[k]; render(); });
     }
   });
+  document.addEventListener("toggle", function (e) { if (e.target && e.target.id === "admall") S.admOpen = e.target.open; }, true);
   document.addEventListener("change", function (e) {
     if (e.target.id === "lnome") { S.loginNome = e.target.value; S.loginErr = null; render(); var c = $("#lcod"); if (c) c.focus(); }
     if (e.target.id === "sday" && S.sched) {
