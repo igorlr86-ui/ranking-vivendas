@@ -225,6 +225,7 @@
   }
   function statusPill(j) {
     var sc = j.placar ? j.placar[0] + "×" + j.placar[1] : "";
+    if (j.wo) return '<span class="pill bad">W.O.</span>';
     switch (j.status) {
       case "confirmado": return '<span class="pill ok">Confirmado</span>';
       case "decidido": return '<span class="pill ok">Definido pela organização</span>';
@@ -236,12 +237,16 @@
       default: return '<span class="pill">Sem placar</span>';
     }
   }
+  function woNote(j) {
+    return j.wo ? '<p class="small cornote">' + esc(j.wo.obs || "O jogo não aconteceu: W.O.") + " Ninguém pontua neste jogo.</p>" : "";
+  }
   function gameRow(j, label) {
     var has = !!j.placar && j.status !== "sem_placar", a = has ? j.placar[0] : null, b = has ? j.placar[1] : null;
     var w1 = has && a > b, w2 = has && b > a;
     return '<div class="game"><div class="spread"><span class="small muted">' + esc(label || ("Jogo " + j.jogo)) + "</span>" + statusPill(j) + "</div>"
       + '<div class="teams"><span class="' + (w1 ? "win" : "") + '">' + namesJ(j, j.lado1) + '</span><span class="sc ' + (has ? "" : "none") + '">' + (has ? a + "×" + b : "×") + '</span><span class="r ' + (w2 ? "win" : "") + '">' + namesJ(j, j.lado2) + "</span></div>"
       + coringaNote(j)
+      + woNote(j)
       + (j.status === "contestado" ? '<p class="small muted">' + esc(j.proposta.por) + " lançou " + j.proposta.placar[0] + "×" + j.proposta.placar[1] + "; " + esc(j.contestacao.por) + " contestou com " + j.contestacao.placar[0] + "×" + j.contestacao.placar[1] + ". A organização decide.</p>" : "")
       + (j.status === "aguardando" ? '<p class="small muted">Lançado por ' + esc(j.proposta.por) + " em " + fmtStamp(j.proposta.quando) + ".</p>" : "")
       + (j.status === "confirmado" && j.confirmadoPor ? '<p class="small muted">Lançado por ' + esc(j.proposta.por) + ", confirmado por " + esc(j.confirmadoPor) + ".</p>" : "")
@@ -267,7 +272,7 @@
     var html = weekHead(w) + '<div class="groups">' + d.groups.map(function (g, gi) {
       var letter = "ABCDEFGHIJKLMNOP".charAt(gi), players = g.players || g;
       var games = gs.filter(function (j) { return j.grupo === letter; });
-      var done = games.filter(function (j) { return j.conta; }).length;
+      var done = games.filter(function (j) { return j.conta || !!j.wo; }).length;
       return '<article class="group"><div class="gh"><b>Grupo ' + letter + '</b><span class="small muted">' + done + " de " + games.length + " jogos</span></div>"
         + '<div class="who">' + players.map(esc).join(" · ") + "</div>"
         + agendaLine(w.id + "|" + S.cat + "|" + letter)
@@ -334,6 +339,7 @@
     var my = function (sc) { return side === 1 ? sc : [sc[1], sc[0]]; };
     var body = "";
     if (f && f.mode) body = scoreForm(j, f.mode);
+    else if (j.wo) body = '<p><b>W.O.</b> · o jogo não aconteceu até o prazo. 0 ponto.</p>';
     else if (j.status === "sem_placar") body = closed ? '<p class="small muted">Prazo encerrado sem placar.</p>' : '<button class="btn" type="button" data-act="open" data-mode="lancar" data-k="' + esc(j.key) + '">Lançar placar</button><p class="small muted">Quem ganhou lança.</p>';
     else if (j.status === "aguardando") {
       var sc = my(j.placar);

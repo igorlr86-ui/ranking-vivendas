@@ -191,6 +191,14 @@ function nomeCerto_(n) { return NOMES_CORRIGIDOS[n] || n; }
 var REMOVIDOS = ["Guide"];
 /* Substituições numa rodada já sorteada: o substituto assume o lugar no grupo (e entra zerado no ranking). */
 var SUBSTITUICOES = { "2026-11-02": { "Guide": "Mito" } };
+/* W.O. definidos pela organização: jogo que não aconteceu até o prazo. Ninguém pontua (0 ponto) e o ranking
+   marca "N W.O." para cada ausente. Só vale enquanto o jogo estiver sem placar: se a organização definir
+   um placar depois, o placar prevalece. W.O. não conta como partida disputada. */
+var WO_JOGOS = {};
+[1, 2, 3].forEach(function (n) {
+  WO_JOGOS["2026-10-19|Feminino|A|" + n] = { ausentes: ["Jackeline", "Maiza", "Juliana Souza", "Kelem Vilela"],
+    obs: "O jogo não aconteceu até o prazo da rodada: W.O. para as quatro (decisão da organização, 15/11)." };
+});
 function substitui_(id, draw) {
   var sub = SUBSTITUICOES[id]; if (!sub) return draw;
   var f = function (n) { return sub[n] || n; }, out = {};
@@ -388,7 +396,7 @@ function estadoCompleto_() {
   var ev = {}; rows_(placaresSheet_()).forEach(function (e) { var k = [e.semana, e.categoria, e.grupo, e.jogo].join("|"); (ev[k] = ev[k] || []).push(e); });
   var jogos = [];
   var cor = coringas_();
-  weeks.forEach(function (w) { jogosDaSemana_(w).forEach(function (j) { var s = avaliar_(j, ev[j.key] || [], cfg, now); for (var x in s) j[x] = s[x]; j.coringa = cor[j.key] || null; jogos.push(j); }); });
+  weeks.forEach(function (w) { jogosDaSemana_(w).forEach(function (j) { var s = avaliar_(j, ev[j.key] || [], cfg, now); for (var x in s) j[x] = s[x]; j.coringa = cor[j.key] || null; var wo = WO_JOGOS[j.key]; j.wo = (wo && j.status === "sem_placar") ? wo : null; jogos.push(j); }); });
   return { cfg: cfg, now: now, weeks: weeks, jogos: jogos };
 }
 /** Coringas marcados por jogo (aba Dados, chave "coringa"): { chaveDoJogo: {ausente, coringa, por} }. */
@@ -403,12 +411,14 @@ function coringas_() {
 function ranking_(jogos) {
   var R = {};
   CATS.forEach(function (c) { R[c] = {}; });
+  var linha = function (t, p) { return t[p] = t[p] || { nome: p, pontos: 0, jogos: 0, vitorias: 0, derrotas: 0, gamesPro: 0, gamesContra: 0, wo: 0, cor: 0 }; };
   jogos.forEach(function (j) {
+    if (j.wo) { j.wo.ausentes.forEach(function (p) { linha(R[j.categoria], p).wo++; }); return; }
     if (!j.conta) return;
     var t = R[j.categoria], a = j.placar[0], b = j.placar[1], aus = j.coringa && j.coringa.ausente;
     [[j.lado1, a, b], [j.lado2, b, a]].forEach(function (x) {
       x[0].forEach(function (p) {
-        var r = t[p] = t[p] || { nome: p, pontos: 0, jogos: 0, vitorias: 0, derrotas: 0, gamesPro: 0, gamesContra: 0, wo: 0, cor: 0 };
+        var r = linha(t, p);
         // Regra do coringa (decisão do grupo, 03/11/2026): quem mandou coringa fica com o resultado e os games,
         // sem os 2 pontos de participação. O coringa não pontua (não está no jogo com o próprio nome).
         r.jogos++; r.gamesPro += x[1]; r.gamesContra += x[2];
@@ -451,7 +461,7 @@ function doGet(e) {
 }
 function publicJogo_(j) {
   return { key: j.key, semana: j.semana, categoria: j.categoria, grupo: j.grupo, jogo: j.jogo, lado1: j.lado1, lado2: j.lado2, prazo: j.prazo,
-    status: j.status, placar: j.placar, proposta: j.proposta, contestacao: j.contestacao, confirmadoPor: j.confirmadoPor || null, decisao: j.decisao, conta: j.conta, coringa: j.coringa || null };
+    status: j.status, placar: j.placar, proposta: j.proposta, contestacao: j.contestacao, confirmadoPor: j.confirmadoPor || null, decisao: j.decisao, conta: j.conta, coringa: j.coringa || null, wo: j.wo || null };
 }
 
 /* ---- identificação com limite de tentativas (5 erros por nome a cada 15 min) ---- */
