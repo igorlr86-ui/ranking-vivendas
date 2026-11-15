@@ -934,6 +934,11 @@ function doPost(e) {
       if (who.admin) {
         if (req.acao === "decidir") { var p = placar(); row("decidir", "", p[0], p[1], req.obs); }
         else if (req.acao === "anular") row("anular", "", null, null, req.obs);
+        else if (req.acao === "confirmar") {
+          // Organização confirma um placar lançado e ainda não confirmado (inclusive depois do prazo).
+          if (!j.proposta || (j.status !== "aguardando" && j.status !== "valido_prazo")) throw new Error("Não há placar aguardando confirmação neste jogo.");
+          row("confirmar", "", j.placar[0], j.placar[1], "confirmado pela organização");
+        }
         else throw new Error("Ação não permitida.");
       } else {
         var lado = j.lado1.indexOf(who.nome) >= 0 ? 1 : j.lado2.indexOf(who.nome) >= 0 ? 2 : 0;

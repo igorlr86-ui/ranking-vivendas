@@ -402,15 +402,15 @@
       + (pj && pj.temEmail && !S.emailEdit ? '<p class="small muted">E-mail cadastrado para os avisos. <button class="link" type="button" data-act="email-edit">Trocar e-mail</button></p>' : "");
   }
   function renderAdmin() {
-    var js = S.data.jogos.filter(function (j) { return j.status === "contestado" || j.status === "aguardando"; });
+    var js = S.data.jogos.filter(function (j) { return j.status === "contestado" || j.status === "aguardando" || j.status === "valido_prazo"; });
     var w = currentWeek(), all = w ? gamesOf(w.id) : [];
     var card = function (j) {
       var f = S.forms[j.key];
       return '<article class="mycard"><div class="spread"><span class="cat">' + esc(j.semana) + " · " + esc(j.categoria) + " · Grupo " + esc(j.grupo) + " · Jogo " + j.jogo + "</span>" + statusPill(j) + "</div>"
-        + gameRow(j, " ") + coringaBox(j) + (f && f.mode ? scoreForm(j, "decidir") : '<div class="row"><button class="btn ghost" type="button" data-act="open" data-mode="decidir" data-k="' + esc(j.key) + '">Definir placar</button><button class="btn warn" type="button" data-act="anular" data-k="' + esc(j.key) + '">Apagar lançamentos</button></div>') + "</article>";
+        + gameRow(j, " ") + coringaBox(j) + (f && f.mode ? scoreForm(j, "decidir") : '<div class="row">' + ((j.status === "aguardando" || j.status === "valido_prazo") ? '<button class="btn" type="button" data-act="confirmar" data-k="' + esc(j.key) + '"' + (S.busy ? " disabled" : "") + '>Confirmar placar</button>' : "") + '<button class="btn ghost" type="button" data-act="open" data-mode="decidir" data-k="' + esc(j.key) + '">Definir placar</button><button class="btn warn" type="button" data-act="anular" data-k="' + esc(j.key) + '">Apagar lançamentos</button></div>') + "</article>";
     };
-    return '<div class="info">Modo organização: você pode definir o placar de qualquer jogo (inclusive fora do prazo) ou apagar os lançamentos.</div>'
-      + "<h2>Pendentes e em disputa</h2>" + (js.length ? '<div class="stack">' + js.map(card).join("") + "</div>" : '<p class="muted">Nada pendente.</p>')
+    return '<div class="info">Modo organização: você pode confirmar placares pendentes, definir o placar de qualquer jogo (inclusive fora do prazo) ou apagar os lançamentos.</div>'
+      + "<h2>Aguardando confirmação e em disputa</h2>" + (js.length ? '<div class="stack">' + js.map(card).join("") + "</div>" : '<p class="muted">Nada pendente.</p>')
       + '<details><summary>Todos os jogos da rodada atual</summary><div class="stack" style="margin-top:10px">' + all.map(card).join("") + "</div></details>";
   }
 
