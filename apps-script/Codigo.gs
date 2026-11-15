@@ -644,12 +644,19 @@ function estadoCompleto_() {
   return { cfg: cfg, now: now, weeks: weeks, jogos: jogos };
 }
 /** Coringas marcados por jogo (aba Dados, chave "coringa"): { chaveDoJogo: {ausente, coringa, por} }. */
+/* Coringas definidos pela organização com mais de um ausente no mesmo jogo (o app só marca um por jogo).
+   Cada ausente fica com o resultado e os games, sem os 2 pontos de participação. */
+var CORINGAS_FIXOS = {};
+[1, 2, 3].forEach(function (n) {
+  CORINGAS_FIXOS["2026-11-02|Masculino|B|" + n] = { ausente: "Guilherme Morais", ausentes: ["Guilherme Morais", "João Pedro Gomes"], coringa: "", por: "Organização" };
+});
 function coringas_() {
   var out = {};
   rows_(dadosSheet_()).forEach(function (r) {
     if (r.chave !== "coringa" || !r.valor) return;
     try { var v = JSON.parse(r.valor); if (v && v.ausente) out[r.alvo] = v; } catch (e) {}
   });
+  Object.keys(CORINGAS_FIXOS).forEach(function (k) { out[k] = CORINGAS_FIXOS[k]; });
   return out;
 }
 function ranking_(jogos) {
@@ -659,7 +666,7 @@ function ranking_(jogos) {
   jogos.forEach(function (j) {
     if (j.wo) { j.wo.ausentes.forEach(function (p) { linha(R[j.categoria], p).wo++; }); return; }
     if (!j.conta) return;
-    var t = R[j.categoria], a = j.placar[0], b = j.placar[1], aus = j.coringa && j.coringa.ausente;
+    var t = R[j.categoria], a = j.placar[0], b = j.placar[1], aus = j.coringa ? (j.coringa.ausentes || [j.coringa.ausente]) : [];
     [[j.lado1, a, b], [j.lado2, b, a]].forEach(function (x) {
       x[0].forEach(function (p) {
         var r = linha(t, p);
@@ -668,7 +675,7 @@ function ranking_(jogos) {
         r.jogos++; r.gamesPro += x[1]; r.gamesContra += x[2];
         if (x[1] > x[2]) { r.vitorias++; r.pontos += 10; } else { r.derrotas++; r.pontos += 5; }
         r.pontos += x[1];
-        if (p === aus) r.cor++; else r.pontos += 2;
+        if (aus.indexOf(p) >= 0) r.cor++; else r.pontos += 2;
       });
     });
   });
