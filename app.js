@@ -290,7 +290,7 @@
     var head = '<div class="spread"><h2>Classificação</h2>' + catSeg() + "</div>";
     if (!rows.length) return head + '<div class="panel"><p>Ainda não há jogos confirmados nesta categoria.</p></div>';
     var meName = S.me && S.me.nome;
-    return head + '<div class="tablewrap"><table><thead><tr><th class="l">#</th><th class="l">Jogador</th><th>Pts</th><th>J</th><th>V</th><th>D</th><th>Games</th><th>Saldo</th></tr></thead><tbody>'
+    return head + '<div class="tablewrap"><table><thead><tr><th class="l">#</th><th class="l">Jogador</th><th>Pts</th><th>V</th><th>D</th><th>Games</th><th>Saldo</th></tr></thead><tbody>'
       + (function () {
         // Empate total (mesmos pontos, vitórias, games, saldo e jogos) fica na mesma posição; o regulamento manda sortear.
         var keyOf = function (r) { return [r.pontos, r.vitorias, r.gamesPro, r.gamesPro - r.gamesContra, r.jogos].join("|"); };
@@ -299,7 +299,7 @@
         rows.forEach(function (r, i) { if ((i && pos[i] === pos[i - 1]) || (i + 1 < rows.length && pos[i] === pos[i + 1])) tie[i] = 1; });
         return rows.map(function (r, i) {
         var s = r.gamesPro - r.gamesContra, n = pos[i];
-        return '<tr class="' + (r.nome === meName ? "me" : "") + '"><td class="l"><span class="pos ' + (n <= 3 ? "g" + n : "") + '">' + n + '</span></td><td class="l">' + esc(r.nome) + (r.wo ? ' <span class="wo">' + r.wo + " W.O.</span>" : "") + (r.cor ? ' <span class="wo">' + r.cor + (r.cor > 1 ? " jogos" : " jogo") + " com coringa</span>" : "") + (tie[i] ? ' <span class="tie">empate</span>' : "") + '</td><td class="pts">' + r.pontos + "</td><td>" + r.jogos + "</td><td>" + r.vitorias + "</td><td>" + r.derrotas + "</td><td>" + r.gamesPro + "</td><td>" + (s > 0 ? "+" : "") + s + "</td></tr>";
+        return '<tr class="' + (r.nome === meName ? "me" : "") + '"><td class="l"><span class="pos ' + (n <= 3 ? "g" + n : "") + '">' + n + '</span></td><td class="l">' + esc(r.nome) + ' <span class="nj">' + r.jogos + (r.jogos === 1 ? " jogo" : " jogos") + "</span>" + (r.wo ? ' <span class="wo">' + r.wo + " W.O.</span>" : "") + (r.cor ? ' <span class="wo">' + r.cor + (r.cor > 1 ? " jogos" : " jogo") + " com coringa</span>" : "") + (tie[i] ? ' <span class="tie">empate</span>' : "") + '</td><td class="pts">' + r.pontos + "</td><td>" + r.vitorias + "</td><td>" + r.derrotas + "</td><td>" + r.gamesPro + "</td><td>" + (s > 0 ? "+" : "") + s + "</td></tr>";
       }).join(""); })() + "</tbody></table></div>"
       + '<p class="small muted">Vitória 10 · derrota 5 · participação 2 · +1 por game ganho. Jogo em que mandou coringa: fica com o resultado e os games, sem a participação. “Empate” marca quem está igual em todos os critérios: a organização sorteia a posição. Desempate: vitórias, games ganhos, saldo de games e jogos disputados. Só entram jogos confirmados.</p>';
   }
