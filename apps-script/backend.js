@@ -184,8 +184,10 @@ function notasExtras_(id) {
   return o;
 }
 /* Nomes corrigidos depois do sorteio. As listas e o sorteio gravados ficam com a grafia original
-   (é com ela que a conferência do sorteio refaz a conta); os grupos e os jogos usam o nome certo. */
-var NOMES_CORRIGIDOS = { "Geruza": "Jerusa", "Maisa": "Maiza" };
+   (é com ela que a conferência do sorteio refaz a conta); os grupos e os jogos usam o nome certo.
+   Luisa → Rachel (26/11/2026): a Luisa desistiu e a Rachel assumiu a vaga e os pontos dela, com troca do nome
+   em tudo (grupos, jogos antigos e ranking), no Feminino e na Mista. */
+var NOMES_CORRIGIDOS = { "Geruza": "Jerusa", "Maisa": "Maiza", "Luisa": "Rachel" };
 function nomeCerto_(n) { return NOMES_CORRIGIDOS[n] || n; }
 /* Quem saiu do ranking: some da classificação e da lista de nomes. Os jogos antigos continuam com o nome dele. */
 var REMOVIDOS = ["Guide"];
@@ -231,6 +233,47 @@ function semanas_() {
     return { id: r.id, inicio: r.inicio, prazo: r.prazo, method: r.metodo, rodada: Number(r.rodada), randomness: r.randomness,
       assinatura: r.assinatura, lists: JSON.parse(r.listas || "{}"), draw: substitui_(r.id, corrigeNomes_(comExtras_(r.id, sorteado))), sorteado: sorteado, extras: notasExtras_(r.id) };
   }).sort(function (a, b) { return a.id < b.id ? -1 : 1; });
+}
+
+/* ================= ajuste de 26/11/2026 (rodar uma vez no Apps Script) ================= */
+// Luisa desistiu; a Rachel fica com a vaga e os pontos dela (Feminino e Mista). A linha da Luisa vira Rachel,
+// sem código e sem e-mail (a Rachel cria os dela no 1º acesso). Placares e coringas gravados com o nome da Luisa
+// passam para Rachel; os horários livres que a Luisa marcou não passam.
+function ajustes26nov() {
+  var cfg = config_();
+  if (cfg.ajuste_26nov) return "Este ajuste já foi feito em " + cfg.ajuste_26nov + ". Nada foi alterado.";
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  var msg = [];
+  try {
+    var sh = jogadoresSheet_(), v = sh.getDataRange().getValues(), head = v[0].map(String), iN = head.indexOf("Jogador");
+    var rL = -1, rR = -1;
+    for (var r = 1; r < v.length; r++) { var nm = norm_(v[r][iN]); if (nm === "Luisa") rL = r; if (nm === "Rachel") rR = r; }
+    if (rL >= 0 && rR < 0) {
+      sh.getRange(rL + 1, iN + 1).setValue("Rachel");
+      ["Código", "Código criado em", "E-mail"].forEach(function (h) { var ci = head.indexOf(h); if (ci >= 0) sh.getRange(rL + 1, ci + 1).setValue(""); });
+      msg.push("Luisa agora é Rachel (mesmas categorias; sem código e sem e-mail, que a Rachel cria no 1º acesso).");
+    } else if (rR >= 0) {
+      msg.push("A Rachel já estava na lista de jogadores.");
+    } else {
+      msg.push("Não achei a Luisa na lista de jogadores.");
+    }
+    var trocas = 0;
+    [placaresSheet_(), dadosSheet_()].forEach(function (s2) {
+      var d = s2.getDataRange().getValues(), h2 = d[0].map(String), ij = h2.indexOf("jogador"), iv = h2.indexOf("valor"), ia = h2.indexOf("alvo");
+      for (var k = 1; k < d.length; k++) {
+        if (ia >= 0 && norm_(d[k][ia]) === "eu") continue; // horários livres da Luisa: não passam
+        if (norm_(d[k][ij]) === "Luisa") { s2.getRange(k + 1, ij + 1).setValue("'Rachel"); trocas++; }
+        if (iv >= 0) {
+          var val = String(d[k][iv]), novo = val.split('"Luisa"').join('"Rachel"');
+          if (novo !== val) { s2.getRange(k + 1, iv + 1).setValue("'" + novo); trocas++; }
+        }
+      }
+    });
+    if (trocas) msg.push(trocas + " registro(s) antigo(s) passaram para Rachel.");
+    append_(configSheet_(), ["ajuste_26nov", new Date().toISOString()]);
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
+  return msg.join(" ");
 }
 
 /* ================= ajuste de 03/11/2026 (rodar uma vez no Apps Script) ================= */
