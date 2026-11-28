@@ -32,10 +32,17 @@
   }
   function names(p) { return esc(p[0]) + " e " + esc(p[1]); }
   // Nome exibido no jogo: quem faltou aparece como o coringa que jogou no lugar.
-  function nomeJ(j, p) { return j && j.coringa && j.coringa.ausente === p ? esc(j.coringa.coringa || "Coringa") + ' <span class="cor">(no lugar de ' + esc(p.split(" ")[0]) + ')</span>' : esc(p); }
+  // Trocas do jogo: uma por ausente ({ausente, coringa}); jogo com mais de um coringa traz a lista "trocas".
+  function trocasJ(j) { return !j || !j.coringa ? [] : (j.coringa.trocas || [{ ausente: j.coringa.ausente, coringa: j.coringa.coringa }]); }
+  function nomeJ(j, p) {
+    var t = trocasJ(j).filter(function (x) { return x.ausente === p; })[0];
+    return t ? esc(t.coringa || "Coringa") + ' <span class="cor">(no lugar de ' + esc(p.split(" ")[0]) + ')</span>' : esc(p);
+  }
   function namesJ(j, l) { return nomeJ(j, l[0]) + " e " + nomeJ(j, l[1]); }
   function coringaNote(j) {
-    return j.coringa ? '<p class="small cornote">🃏 ' + (j.coringa.coringa ? "<b>" + esc(j.coringa.coringa) + "</b> jogou" : "Um coringa jogou") + " no lugar de <b>" + esc(j.coringa.ausente) + "</b>, que fica com o resultado e os games, sem os 2 pontos de participação. O coringa não pontua.</p>" : "";
+    var ts = trocasJ(j); if (!ts.length) return "";
+    var um = function (x) { return (x.coringa ? "<b>" + esc(x.coringa) + "</b> jogou" : "Um coringa jogou") + " no lugar de <b>" + esc(x.ausente) + "</b>"; };
+    return '<p class="small cornote">🃏 ' + ts.map(um).join("; ") + (ts.length > 1 ? ". Quem faltou fica" : ", que fica") + " com o resultado e os games, sem os 2 pontos de participação. O coringa não pontua.</p>";
   }
   var toastT;
   function toast(msg) { var t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, Math.min(9000, 3000 + msg.length * 35)); }
