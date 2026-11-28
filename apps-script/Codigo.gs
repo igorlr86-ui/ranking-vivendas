@@ -442,6 +442,10 @@ var SUBSTITUICOES = { "2026-11-02": { "Guide": "Mito" } };
    um placar depois, o placar prevalece. W.O. não conta como partida disputada. */
 /* Placares definidos pela organização direto no programa (valem sobre qualquer lançamento no app).
    Masculino B da rodada de 02/11: jogado depois do prazo, informado por Igor em 15/11. */
+/* Placares lançados no app e confirmados pela organização direto no programa (vale o placar lançado). */
+var CONFIRMADOS_ORG = {
+  "2026-11-16|Mista|A|1": "2026-11-28T12:40:00.000Z" // 3×6 lançado por André Bueno; quem validaria (Kelner, Lina) mandou coringa
+};
 var PLACARES_FIXOS = {
   "2026-11-02|Masculino|B|1": [3, 6],
   "2026-11-02|Masculino|B|2": [6, 7],
@@ -690,7 +694,7 @@ function estadoCompleto_() {
   var ev = {}; rows_(placaresSheet_()).forEach(function (e) { var k = [e.semana, e.categoria, e.grupo, e.jogo].join("|"); (ev[k] = ev[k] || []).push(e); });
   var jogos = [];
   var cor = coringas_();
-  weeks.forEach(function (w) { jogosDaSemana_(w).forEach(function (j) { var s = avaliar_(j, ev[j.key] || [], cfg, now); for (var x in s) j[x] = s[x]; j.coringa = cor[j.key] || null; var pf = PLACARES_FIXOS[j.key]; if (pf) { j.status = "decidido"; j.placar = pf.slice(); j.conta = true; j.contestacao = null; j.decisao = { quando: "2026-11-15T23:40:00.000Z", obs: "Placar informado à organização (jogo depois do prazo)." }; } var wo = WO_JOGOS[j.key]; j.wo = (wo && j.status === "sem_placar") ? wo : null; jogos.push(j); }); });
+  weeks.forEach(function (w) { jogosDaSemana_(w).forEach(function (j) { var s = avaliar_(j, ev[j.key] || [], cfg, now); for (var x in s) j[x] = s[x]; j.coringa = cor[j.key] || null; var co = CONFIRMADOS_ORG[j.key]; if (co && (j.status === "aguardando" || j.status === "valido_prazo")) { j.status = "confirmado"; j.confirmadoPor = "Organização"; j.confirmadoEm = co; j.conta = true; } var pf = PLACARES_FIXOS[j.key]; if (pf) { j.status = "decidido"; j.placar = pf.slice(); j.conta = true; j.contestacao = null; j.decisao = { quando: "2026-11-15T23:40:00.000Z", obs: "Placar informado à organização (jogo depois do prazo)." }; } var wo = WO_JOGOS[j.key]; j.wo = (wo && j.status === "sem_placar") ? wo : null; jogos.push(j); }); });
   return { cfg: cfg, now: now, weeks: weeks, jogos: jogos };
 }
 /** Coringas marcados por jogo (aba Dados, chave "coringa"): { chaveDoJogo: {ausente, coringa, por} }. */
