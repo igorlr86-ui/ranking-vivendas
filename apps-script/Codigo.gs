@@ -704,10 +704,12 @@ var CORINGAS_FIXOS = {};
 [1, 2, 3].forEach(function (n) {
   CORINGAS_FIXOS["2026-11-02|Masculino|B|" + n] = { ausente: "Guilherme Morais", ausentes: ["Guilherme Morais", "João Pedro Gomes"], coringa: "", por: "Organização" };
 });
-/* Mista A da rodada de 16/11, jogo 1 (informado por Igor em 28/11): Marcelo jogou no lugar de Kelner Teodoro
+/* Mista A da rodada de 16/11, jogos 1 e 2 (informado por Igor em 28/11): Marcelo jogou no lugar de Kelner Teodoro
    e Daniela (Dani Cortez) no lugar de Lina. */
-CORINGAS_FIXOS["2026-11-16|Mista|A|1"] = { ausente: "Kelner Teodoro", coringa: "Marcelo", ausentes: ["Kelner Teodoro", "Lina"],
-  trocas: [{ ausente: "Kelner Teodoro", coringa: "Marcelo" }, { ausente: "Lina", coringa: "Daniela" }], por: "Organização" };
+[1, 2].forEach(function (n) {
+  CORINGAS_FIXOS["2026-11-16|Mista|A|" + n] = { ausente: "Kelner Teodoro", coringa: "Marcelo", ausentes: ["Kelner Teodoro", "Lina"],
+    trocas: [{ ausente: "Kelner Teodoro", coringa: "Marcelo" }, { ausente: "Lina", coringa: "Daniela" }], por: "Organização" };
+});
 function coringas_() {
   var out = {};
   rows_(dadosSheet_()).forEach(function (r) {
