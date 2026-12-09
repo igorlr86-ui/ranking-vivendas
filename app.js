@@ -441,7 +441,7 @@
   }
   // Trocas de nome feitas depois de sorteios já gravados: ao conferir uma rodada sorteada antes da troca,
   // o histórico volta a usar o nome com que aquele sorteio foi feito (as listas gravadas têm o nome antigo).
-  var TROCAS_DEPOIS = [{ de: "Luisa", para: "Rachel", desde: "2026-11-30" }];
+  var TROCAS_DEPOIS = [{ de: "Luisa", para: "Rachel", desde: "2026-11-30" }, { de: "Jackeline", para: "Gabi Pontes", desde: "2026-12-14" }];
   function nomesDaEpoca(draw, id) {
     var t = TROCAS_DEPOIS.filter(function (x) { return id < x.desde; });
     if (!t.length || !draw) return draw;

@@ -186,8 +186,9 @@ function notasExtras_(id) {
 /* Nomes corrigidos depois do sorteio. As listas e o sorteio gravados ficam com a grafia original
    (é com ela que a conferência do sorteio refaz a conta); os grupos e os jogos usam o nome certo.
    Luisa → Rachel (26/11/2026): a Luisa desistiu e a Rachel assumiu a vaga e os pontos dela, com troca do nome
-   em tudo (grupos, jogos antigos e ranking), no Feminino e na Mista. */
-var NOMES_CORRIGIDOS = { "Geruza": "Jerusa", "Maisa": "Maiza", "Luisa": "Rachel" };
+   em tudo (grupos, jogos antigos e ranking), no Feminino e na Mista.
+   Jackeline → Gabi Pontes (09/12/2026): mesma regra; a Gabi Pontes assume a vaga e os pontos da Jackeline. */
+var NOMES_CORRIGIDOS = { "Geruza": "Jerusa", "Maisa": "Maiza", "Luisa": "Rachel", "Jackeline": "Gabi Pontes" };
 function nomeCerto_(n) { return NOMES_CORRIGIDOS[n] || n; }
 /* Quem saiu do ranking: some da classificação e da lista de nomes. Os jogos antigos continuam com o nome dele. */
 var REMOVIDOS = ["Guide"];
@@ -209,7 +210,7 @@ var PLACARES_FIXOS = {
 };
 var WO_JOGOS = {};
 [1, 2, 3].forEach(function (n) {
-  WO_JOGOS["2026-10-19|Feminino|A|" + n] = { ausentes: ["Jackeline", "Maiza", "Juliana Souza", "Kelem Vilela"],
+  WO_JOGOS["2026-10-19|Feminino|A|" + n] = { ausentes: ["Jackeline", "Maiza", "Juliana Souza", "Kelem Vilela"].map(nomeCerto_),
     obs: "O jogo não aconteceu até o prazo da rodada: W.O. para as quatro (decisão da organização, 15/11)." };
 });
 function substitui_(id, draw) {
@@ -237,6 +238,47 @@ function semanas_() {
     return { id: r.id, inicio: r.inicio, prazo: r.prazo, method: r.metodo, rodada: Number(r.rodada), randomness: r.randomness,
       assinatura: r.assinatura, lists: JSON.parse(r.listas || "{}"), draw: substitui_(r.id, corrigeNomes_(comExtras_(r.id, sorteado))), sorteado: sorteado, extras: notasExtras_(r.id) };
   }).sort(function (a, b) { return a.id < b.id ? -1 : 1; });
+}
+
+/* ================= ajuste de 09/12/2026 (rodar uma vez no Apps Script) ================= */
+// Jackeline saiu; a Gabi Pontes fica com a vaga e os pontos dela (Feminino e Mista). A linha da Jackeline vira Gabi Pontes,
+// sem código e sem e-mail (a Gabi cria os dela no 1º acesso). Placares e coringas gravados com o nome da Jackeline
+// passam para Gabi Pontes; os horários livres que a Jackeline marcou não passam.
+function ajustes09dez() {
+  var cfg = config_();
+  if (cfg.ajuste_09dez) return "Este ajuste já foi feito em " + cfg.ajuste_09dez + ". Nada foi alterado.";
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  var msg = [];
+  try {
+    var sh = jogadoresSheet_(), v = sh.getDataRange().getValues(), head = v[0].map(String), iN = head.indexOf("Jogador");
+    var rL = -1, rR = -1;
+    for (var r = 1; r < v.length; r++) { var nm = norm_(v[r][iN]); if (nm === "Jackeline") rL = r; if (nm === "Gabi Pontes") rR = r; }
+    if (rL >= 0 && rR < 0) {
+      sh.getRange(rL + 1, iN + 1).setValue("Gabi Pontes");
+      ["Código", "Código criado em", "E-mail"].forEach(function (h) { var ci = head.indexOf(h); if (ci >= 0) sh.getRange(rL + 1, ci + 1).setValue(""); });
+      msg.push("Jackeline agora é Gabi Pontes (mesmas categorias; sem código e sem e-mail, que a Gabi cria no 1º acesso).");
+    } else if (rR >= 0) {
+      msg.push("A Gabi Pontes já estava na lista de jogadores.");
+    } else {
+      msg.push("Não achei a Jackeline na lista de jogadores.");
+    }
+    var trocas = 0;
+    [placaresSheet_(), dadosSheet_()].forEach(function (s2) {
+      var d = s2.getDataRange().getValues(), h2 = d[0].map(String), ij = h2.indexOf("jogador"), iv = h2.indexOf("valor"), ia = h2.indexOf("alvo");
+      for (var k = 1; k < d.length; k++) {
+        if (ia >= 0 && norm_(d[k][ia]) === "eu") continue; // horários livres da Jackeline: não passam
+        if (norm_(d[k][ij]) === "Jackeline") { s2.getRange(k + 1, ij + 1).setValue("'Gabi Pontes"); trocas++; }
+        if (iv >= 0) {
+          var val = String(d[k][iv]), novo = val.split('"Jackeline"').join('"Gabi Pontes"');
+          if (novo !== val) { s2.getRange(k + 1, iv + 1).setValue("'" + novo); trocas++; }
+        }
+      }
+    });
+    if (trocas) msg.push(trocas + " registro(s) antigo(s) passaram para Gabi Pontes.");
+    append_(configSheet_(), ["ajuste_09dez", new Date().toISOString()]);
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
+  return msg.join(" ");
 }
 
 /* ================= ajuste de 26/11/2026 (rodar uma vez no Apps Script) ================= */
@@ -462,6 +504,17 @@ var CORINGAS_FIXOS = {};
 });
 /* Mista A da rodada de 16/11, jogos 1 e 2 (informado por Igor em 28/11): Marcelo jogou no lugar de Kelner Teodoro
    e Daniela (Dani Cortez) no lugar de Lina. */
+/* Rodada de 30/11 (informado por Igor em 09/12): Camila Correa mandou Fernanda Galhardo de coringa e
+   Alexandre mandou Marcos Bermudes, nos 2 jogos da Mista A; no Feminino C, Camila mandou Fernanda e a
+   Jackeline (hoje Gabi Pontes) mandou Rachel, nos 3 jogos. */
+[1, 2].forEach(function (n) {
+  CORINGAS_FIXOS["2026-11-30|Mista|A|" + n] = { ausente: "Camila Correa", coringa: "Fernanda Galhardo", ausentes: ["Camila Correa", "Alexandre"],
+    trocas: [{ ausente: "Camila Correa", coringa: "Fernanda Galhardo" }, { ausente: "Alexandre", coringa: "Marcos Bermudes" }], por: "Organização" };
+});
+[1, 2, 3].forEach(function (n) {
+  CORINGAS_FIXOS["2026-11-30|Feminino|C|" + n] = { ausente: "Camila Correa", coringa: "Fernanda Galhardo", ausentes: ["Camila Correa", "Gabi Pontes"],
+    trocas: [{ ausente: "Camila Correa", coringa: "Fernanda Galhardo" }, { ausente: "Gabi Pontes", coringa: "Rachel" }], por: "Organização" };
+});
 [1, 2].forEach(function (n) {
   CORINGAS_FIXOS["2026-11-16|Mista|A|" + n] = { ausente: "Kelner Teodoro", coringa: "Marcelo", ausentes: ["Kelner Teodoro", "Lina"],
     trocas: [{ ausente: "Kelner Teodoro", coringa: "Marcelo" }, { ausente: "Lina", coringa: "Daniela" }], por: "Organização" };
@@ -473,6 +526,14 @@ function coringas_() {
     try { var v = JSON.parse(r.valor); if (v && v.ausente) out[r.alvo] = v; } catch (e) {}
   });
   Object.keys(CORINGAS_FIXOS).forEach(function (k) { out[k] = CORINGAS_FIXOS[k]; });
+  // Nomes trocados depois (ex.: Jackeline → Gabi Pontes) valem também nos coringas já gravados.
+  Object.keys(out).forEach(function (k) {
+    var v = out[k], n = {}; for (var x in v) n[x] = v[x];
+    n.ausente = nomeCerto_(v.ausente); if (v.coringa) n.coringa = nomeCerto_(v.coringa);
+    if (v.ausentes) n.ausentes = v.ausentes.map(nomeCerto_);
+    if (v.trocas) n.trocas = v.trocas.map(function (t) { return { ausente: nomeCerto_(t.ausente), coringa: t.coringa ? nomeCerto_(t.coringa) : "" }; });
+    out[k] = n;
+  });
   return out;
 }
 function ranking_(jogos) {
