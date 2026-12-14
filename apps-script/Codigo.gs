@@ -455,7 +455,10 @@ var PLACARES_FIXOS = {
      Marcos Bermudes no lugar de João Pedro Gomes, nos 3 jogos. */
   "2026-11-30|Masculino|A|1": { placar: [6, 1], quando: "2026-12-14T14:40:00.000Z" },
   "2026-11-30|Masculino|A|2": { placar: [6, 0], quando: "2026-12-14T14:40:00.000Z" },
-  "2026-11-30|Masculino|A|3": { placar: [3, 6], quando: "2026-12-14T14:40:00.000Z" }
+  "2026-11-30|Masculino|A|3": { placar: [3, 6], quando: "2026-12-14T14:40:00.000Z" },
+  /* Masculino F da rodada de 30/11 (informado por Mau Pedrosa em 14/12). */
+  "2026-11-30|Masculino|F|1": { placar: [1, 6], quando: "2026-12-14T18:00:00.000Z" },
+  "2026-11-30|Masculino|F|2": { placar: [7, 5], quando: "2026-12-14T18:00:00.000Z" }
 };
 var WO_JOGOS = {};
 [1, 2, 3].forEach(function (n) {
@@ -771,6 +774,12 @@ var CORINGAS_FIXOS = {};
 [1, 2, 3].forEach(function (n) {
   CORINGAS_FIXOS["2026-11-30|Masculino|A|" + n] = { ausente: "Igor Rodrigues", coringa: "Renan", ausentes: ["Igor Rodrigues", "João Pedro Gomes"],
     trocas: [{ ausente: "Igor Rodrigues", coringa: "Renan" }, { ausente: "João Pedro Gomes", coringa: "Marcos Bermudes" }], por: "Organização" };
+});
+/* Masculino F da rodada de 30/11 (informado em 14/12): Marcos Bermudes no lugar de Kelner Teodoro,
+   Doug no lugar de Mito e Alexandre no lugar de Guilherme Morais. */
+[1, 2].forEach(function (n) {
+  CORINGAS_FIXOS["2026-11-30|Masculino|F|" + n] = { ausente: "Kelner Teodoro", coringa: "Marcos Bermudes", ausentes: ["Kelner Teodoro", "Mito", "Guilherme Morais"],
+    trocas: [{ ausente: "Kelner Teodoro", coringa: "Marcos Bermudes" }, { ausente: "Mito", coringa: "Doug" }, { ausente: "Guilherme Morais", coringa: "Alexandre" }], por: "Organização" };
 });
 [1, 2, 3].forEach(function (n) {
   CORINGAS_FIXOS["2026-11-30|Feminino|C|" + n] = { ausente: "Camila Correa", coringa: "Fernanda Galhardo", ausentes: ["Camila Correa", "Gabi Pontes"],
