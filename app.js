@@ -441,9 +441,12 @@
   }
   // Trocas de nome feitas depois de sorteios já gravados: ao conferir uma rodada sorteada antes da troca,
   // o histórico volta a usar o nome com que aquele sorteio foi feito (as listas gravadas têm o nome antigo).
-  var TROCAS_DEPOIS = [{ de: "Luisa", para: "Rachel", desde: "2026-11-30" }, { de: "Jackeline", para: "Gabi Pontes", desde: "2026-12-14" }];
-  function nomesDaEpoca(draw, id) {
-    var t = TROCAS_DEPOIS.filter(function (x) { return id < x.desde; });
+  // "fonteAntes": a troca só vale para os sorteios de rodadas anteriores a essa data (o Guide virou Mito só na
+  // rodada de 19/10; na de 02/11 o Mito já aparecia como substituto).
+  var TROCAS_DEPOIS = [{ de: "Luisa", para: "Rachel", desde: "2026-11-30" }, { de: "Jackeline", para: "Gabi Pontes", desde: "2026-12-14" },
+    { de: "Cristiano Cotrim", para: "Matheus Silveira", desde: "2026-12-28" }, { de: "Guide", para: "Mito", desde: "2026-12-28", fonteAntes: "2026-11-02" }];
+  function nomesDaEpoca(draw, id, fonte) {
+    var t = TROCAS_DEPOIS.filter(function (x) { return id < x.desde && (!x.fonteAntes || (fonte && fonte < x.fonteAntes)); });
     if (!t.length || !draw) return draw;
     var f = function (n) { t.forEach(function (x) { if (n === x.para) n = x.de; }); return n; }, out = {};
     Object.keys(draw).forEach(function (c) {
@@ -459,7 +462,7 @@
     fetch(Sorteio.drandUrl(w.rodada)).then(function (r) { return r.json(); }).then(function (b) {
       if (Number(b.round) !== w.rodada || b.randomness !== w.randomness) { S.checks[id] = { ok: false, label: "Não confere", msg: "O número publicado pelo drand para esta rodada é diferente do usado aqui." }; return render(); }
       if (!Sorteio.beaconOk(b.randomness, b.signature)) { S.checks[id] = { ok: false, label: "Não confere", msg: "A assinatura do número não bate." }; return render(); }
-      var prev = all.slice(0, idx).map(function (x) { return { id: x.id, draw: nomesDaEpoca(x.sorteio, w.id) }; });
+      var prev = all.slice(0, idx).map(function (x) { return { id: x.id, draw: nomesDaEpoca(x.sorteio, w.id, x.id) }; });
       var d = Sorteio.drawWeek({ method: w.metodo, lists: w.listas, randomness: b.randomness }, prev);
       var mine = Sorteio.fingerprint(d), so = w.sorteado || w.sorteio, theirs = Sorteio.fingerprint({ Feminino: norm(so.Feminino), Masculino: norm(so.Masculino), Mista: norm(so.Mista) });
       S.checks[id] = mine === theirs ? { ok: true, label: "Confere", msg: "O número veio direto do drand e a conta feita no seu celular deu exatamente os mesmos grupos e folgas." }

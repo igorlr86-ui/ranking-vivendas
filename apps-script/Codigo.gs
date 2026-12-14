@@ -431,11 +431,16 @@ function notasExtras_(id) {
    (é com ela que a conferência do sorteio refaz a conta); os grupos e os jogos usam o nome certo.
    Luisa → Rachel (26/11/2026): a Luisa desistiu e a Rachel assumiu a vaga e os pontos dela, com troca do nome
    em tudo (grupos, jogos antigos e ranking), no Feminino e na Mista.
-   Jackeline → Gabi Pontes (09/12/2026): mesma regra; a Gabi Pontes assume a vaga e os pontos da Jackeline. */
-var NOMES_CORRIGIDOS = { "Geruza": "Jerusa", "Maisa": "Maiza", "Luisa": "Rachel", "Jackeline": "Gabi Pontes" };
+   Jackeline → Gabi Pontes (09/12/2026): mesma regra; a Gabi Pontes assume a vaga e os pontos da Jackeline.
+   Cristiano Cotrim → Matheus Silveira (14/12/2026): o Cris saiu por lesão; o Matheus assume a vaga e os pontos
+   dele, no Masculino e na Mista.
+   Guide → Mito (14/12/2026): o Mito entrou em 02/11 sem os pontos do Guide; a organização decidiu que ele fica
+   com os pontos do Guide (jogos da rodada de 19/10). */
+var NOMES_CORRIGIDOS = { "Geruza": "Jerusa", "Maisa": "Maiza", "Luisa": "Rachel", "Jackeline": "Gabi Pontes",
+  "Cristiano Cotrim": "Matheus Silveira", "Guide": "Mito" };
 function nomeCerto_(n) { return NOMES_CORRIGIDOS[n] || n; }
 /* Quem saiu do ranking: some da classificação e da lista de nomes. Os jogos antigos continuam com o nome dele. */
-var REMOVIDOS = ["Guide"];
+var REMOVIDOS = []; // o Guide saiu em 02/11; desde 14/12 os pontos dele são do Mito
 /* Substituições numa rodada já sorteada: o substituto assume o lugar no grupo (e entra zerado no ranking). */
 var SUBSTITUICOES = { "2026-11-02": { "Guide": "Mito" } };
 /* W.O. definidos pela organização: jogo que não aconteceu até o prazo. Ninguém pontua (0 ponto) e o ranking
@@ -491,6 +496,50 @@ function semanas_() {
     return { id: r.id, inicio: r.inicio, prazo: r.prazo, method: r.metodo, rodada: Number(r.rodada), randomness: r.randomness,
       assinatura: r.assinatura, lists: JSON.parse(r.listas || "{}"), draw: substitui_(r.id, corrigeNomes_(comExtras_(r.id, sorteado))), sorteado: sorteado, extras: notasExtras_(r.id) };
   }).sort(function (a, b) { return a.id < b.id ? -1 : 1; });
+}
+
+/* ================= ajuste de 14/12/2026 (rodar uma vez no Apps Script) ================= */
+// Cristiano Cotrim saiu (lesão); o Matheus Silveira fica com a vaga e os pontos dele (Masculino e Mista). A linha do
+// Cristiano vira Matheus Silveira, sem código e sem e-mail (o Matheus cria os dele no 1º acesso). Placares e coringas
+// gravados com o nome do Cristiano passam para o Matheus, e os gravados com o nome do Guide passam para o Mito.
+// Os horários livres não passam.
+function ajustes14dez() {
+  var cfg = config_();
+  if (cfg.ajuste_14dez) return "Este ajuste já foi feito em " + cfg.ajuste_14dez + ". Nada foi alterado.";
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  var msg = [];
+  try {
+    var sh = jogadoresSheet_(), v = sh.getDataRange().getValues(), head = v[0].map(String), iN = head.indexOf("Jogador");
+    var rL = -1, rR = -1;
+    for (var r = 1; r < v.length; r++) { var nm = norm_(v[r][iN]); if (nm === "Cristiano Cotrim") rL = r; if (nm === "Matheus Silveira") rR = r; }
+    if (rL >= 0 && rR < 0) {
+      sh.getRange(rL + 1, iN + 1).setValue("Matheus Silveira");
+      ["Código", "Código criado em", "E-mail"].forEach(function (h) { var ci = head.indexOf(h); if (ci >= 0) sh.getRange(rL + 1, ci + 1).setValue(""); });
+      msg.push("Cristiano Cotrim agora é Matheus Silveira (mesmas categorias; sem código e sem e-mail, que o Matheus cria no 1º acesso).");
+    } else if (rR >= 0) {
+      msg.push("O Matheus Silveira já estava na lista de jogadores.");
+    } else {
+      msg.push("Não achei o Cristiano Cotrim na lista de jogadores.");
+    }
+    var pares = [["Cristiano Cotrim", "Matheus Silveira"], ["Guide", "Mito"]], trocas = 0;
+    [placaresSheet_(), dadosSheet_()].forEach(function (s2) {
+      var d = s2.getDataRange().getValues(), h2 = d[0].map(String), ij = h2.indexOf("jogador"), iv = h2.indexOf("valor"), ia = h2.indexOf("alvo");
+      for (var k = 1; k < d.length; k++) {
+        if (ia >= 0 && norm_(d[k][ia]) === "eu") continue; // horários livres: não passam
+        pares.forEach(function (p) {
+          if (norm_(d[k][ij]) === p[0]) { s2.getRange(k + 1, ij + 1).setValue("'" + p[1]); d[k][ij] = p[1]; trocas++; }
+          if (iv >= 0) {
+            var val = String(d[k][iv]), novo = val.split('"' + p[0] + '"').join('"' + p[1] + '"');
+            if (novo !== val) { s2.getRange(k + 1, iv + 1).setValue("'" + novo); d[k][iv] = novo; trocas++; }
+          }
+        });
+      }
+    });
+    if (trocas) msg.push(trocas + " registro(s) antigo(s) passaram para Matheus Silveira ou Mito.");
+    append_(configSheet_(), ["ajuste_14dez", new Date().toISOString()]);
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
+  return msg.join(" ");
 }
 
 /* ================= ajuste de 09/12/2026 (rodar uma vez no Apps Script) ================= */
