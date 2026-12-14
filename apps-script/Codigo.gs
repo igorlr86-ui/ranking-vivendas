@@ -755,6 +755,12 @@ var CORINGAS_FIXOS = {};
   CORINGAS_FIXOS["2026-11-30|Mista|A|" + n] = { ausente: "Camila Correa", coringa: "Fernanda Galhardo", ausentes: ["Camila Correa", "Alexandre"],
     trocas: [{ ausente: "Camila Correa", coringa: "Fernanda Galhardo" }, { ausente: "Alexandre", coringa: "Marcos Bermudes" }], por: "Organização" };
 });
+/* Masculino D da rodada de 30/11 (informado por Igor em 14/12): Igor Rodrigues jogou no lugar do Thiago (Tiago Tonelo)
+   e Mau Pedrosa no lugar do Cristiano Cotrim, nos 3 jogos. */
+[1, 2, 3].forEach(function (n) {
+  CORINGAS_FIXOS["2026-11-30|Masculino|D|" + n] = { ausente: "Cristiano Cotrim", coringa: "Mau Pedrosa", ausentes: ["Cristiano Cotrim", "Thiago"],
+    trocas: [{ ausente: "Cristiano Cotrim", coringa: "Mau Pedrosa" }, { ausente: "Thiago", coringa: "Igor Rodrigues" }], por: "Organização" };
+});
 [1, 2, 3].forEach(function (n) {
   CORINGAS_FIXOS["2026-11-30|Feminino|C|" + n] = { ausente: "Camila Correa", coringa: "Fernanda Galhardo", ausentes: ["Camila Correa", "Gabi Pontes"],
     trocas: [{ ausente: "Camila Correa", coringa: "Fernanda Galhardo" }, { ausente: "Gabi Pontes", coringa: "Rachel" }], por: "Organização" };
