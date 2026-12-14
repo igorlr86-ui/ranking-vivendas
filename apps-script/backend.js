@@ -206,7 +206,12 @@ var CONFIRMADOS_ORG = {
 var PLACARES_FIXOS = {
   "2026-11-02|Masculino|B|1": [3, 6],
   "2026-11-02|Masculino|B|2": [6, 7],
-  "2026-11-02|Masculino|B|3": [5, 7]
+  "2026-11-02|Masculino|B|3": [5, 7],
+  /* Masculino A da rodada de 30/11 (informado por Igor em 14/12): Renan no lugar de Igor Rodrigues e
+     Marcos Bermudes no lugar de João Pedro Gomes, nos 3 jogos. */
+  "2026-11-30|Masculino|A|1": { placar: [6, 1], quando: "2026-12-14T14:40:00.000Z" },
+  "2026-11-30|Masculino|A|2": { placar: [6, 0], quando: "2026-12-14T14:40:00.000Z" },
+  "2026-11-30|Masculino|A|3": { placar: [3, 6], quando: "2026-12-14T14:40:00.000Z" }
 };
 var WO_JOGOS = {};
 [1, 2, 3].forEach(function (n) {
@@ -492,7 +497,7 @@ function estadoCompleto_() {
   var ev = {}; rows_(placaresSheet_()).forEach(function (e) { var k = [e.semana, e.categoria, e.grupo, e.jogo].join("|"); (ev[k] = ev[k] || []).push(e); });
   var jogos = [];
   var cor = coringas_();
-  weeks.forEach(function (w) { jogosDaSemana_(w).forEach(function (j) { var s = avaliar_(j, ev[j.key] || [], cfg, now); for (var x in s) j[x] = s[x]; j.coringa = cor[j.key] || null; var co = CONFIRMADOS_ORG[j.key]; if (co && (j.status === "aguardando" || j.status === "valido_prazo")) { j.status = "confirmado"; j.confirmadoPor = "Organização"; j.confirmadoEm = co; j.conta = true; } var pf = PLACARES_FIXOS[j.key]; if (pf) { j.status = "decidido"; j.placar = pf.slice(); j.conta = true; j.contestacao = null; j.decisao = { quando: "2026-11-15T23:40:00.000Z", obs: "Placar informado à organização (jogo depois do prazo)." }; } var wo = WO_JOGOS[j.key]; j.wo = (wo && j.status === "sem_placar") ? wo : null; jogos.push(j); }); });
+  weeks.forEach(function (w) { jogosDaSemana_(w).forEach(function (j) { var s = avaliar_(j, ev[j.key] || [], cfg, now); for (var x in s) j[x] = s[x]; j.coringa = cor[j.key] || null; var co = CONFIRMADOS_ORG[j.key]; if (co && (j.status === "aguardando" || j.status === "valido_prazo")) { j.status = "confirmado"; j.confirmadoPor = "Organização"; j.confirmadoEm = co; j.conta = true; } var pf = PLACARES_FIXOS[j.key]; if (pf) { if (Array.isArray(pf)) pf = { placar: pf }; j.status = "decidido"; j.placar = pf.placar.slice(); j.conta = true; j.contestacao = null; j.decisao = { quando: pf.quando || "2026-11-15T23:40:00.000Z", obs: pf.obs || "Placar informado à organização (jogo depois do prazo)." }; } var wo = WO_JOGOS[j.key]; j.wo = (wo && j.status === "sem_placar") ? wo : null; jogos.push(j); }); });
   return { cfg: cfg, now: now, weeks: weeks, jogos: jogos };
 }
 /** Coringas marcados por jogo (aba Dados, chave "coringa"): { chaveDoJogo: {ausente, coringa, por} }. */
@@ -516,6 +521,12 @@ var CORINGAS_FIXOS = {};
 [1, 2, 3].forEach(function (n) {
   CORINGAS_FIXOS["2026-11-30|Masculino|D|" + n] = { ausente: "Cristiano Cotrim", coringa: "Mau Pedrosa", ausentes: ["Cristiano Cotrim", "Thiago"],
     trocas: [{ ausente: "Cristiano Cotrim", coringa: "Mau Pedrosa" }, { ausente: "Thiago", coringa: "Igor Rodrigues" }], por: "Organização" };
+});
+/* Masculino A da rodada de 30/11 (informado por Igor em 14/12): Renan jogou no lugar de Igor Rodrigues
+   e Marcos Bermudes no lugar de João Pedro Gomes, nos 3 jogos. */
+[1, 2, 3].forEach(function (n) {
+  CORINGAS_FIXOS["2026-11-30|Masculino|A|" + n] = { ausente: "Igor Rodrigues", coringa: "Renan", ausentes: ["Igor Rodrigues", "João Pedro Gomes"],
+    trocas: [{ ausente: "Igor Rodrigues", coringa: "Renan" }, { ausente: "João Pedro Gomes", coringa: "Marcos Bermudes" }], por: "Organização" };
 });
 [1, 2, 3].forEach(function (n) {
   CORINGAS_FIXOS["2026-11-30|Feminino|C|" + n] = { ausente: "Camila Correa", coringa: "Fernanda Galhardo", ausentes: ["Camila Correa", "Gabi Pontes"],
