@@ -214,7 +214,8 @@ var PLACARES_FIXOS = {
   "2026-11-30|Masculino|A|3": { placar: [3, 6], quando: "2026-12-14T14:40:00.000Z" },
   /* Masculino F da rodada de 30/11 (informado por Mau Pedrosa em 14/12). */
   "2026-11-30|Masculino|F|1": { placar: [1, 6], quando: "2026-12-14T18:00:00.000Z" },
-  "2026-11-30|Masculino|F|2": { placar: [7, 5], quando: "2026-12-14T18:00:00.000Z" }
+  "2026-11-30|Masculino|F|2": { placar: [7, 5], quando: "2026-12-14T18:00:00.000Z" },
+  "2026-11-30|Masculino|F|3": { placar: [6, 2], quando: "2026-12-14T18:25:00.000Z" }
 };
 var WO_JOGOS = {};
 [1, 2, 3].forEach(function (n) {
